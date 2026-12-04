@@ -1,5 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Joseph Zhou
+# SPDX-License-Identifier: MIT
 """Pytest configuration."""
 
+import asyncio
 import os
 
 import pytest
@@ -42,6 +45,13 @@ def _no_real_face_tracker(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_usb_serial(monkeypatch):
+    """Gateway tests never open the robot's physical USB serial port."""
+    monkeypatch.setenv("STACKCHAN_USB_DISABLE", "1")
+    monkeypatch.delenv("STACKCHAN_USB_TRANSPORT", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _reset_debug_status():
     """Keep the process-wide debug snapshot from leaking across tests."""
     from stackchan_mcp.debug_status import reset_debug_status
@@ -49,3 +59,13 @@ def _reset_debug_status():
     reset_debug_status()
     yield
     reset_debug_status()
+
+
+@pytest.fixture
+def wait_for_event():
+    """Await an ``asyncio.Event`` deterministically with a bounded timeout."""
+
+    async def _wait(event: asyncio.Event, *, timeout: float = 2.0) -> None:
+        await asyncio.wait_for(event.wait(), timeout=timeout)
+
+    return _wait

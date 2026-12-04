@@ -36,8 +36,7 @@ make build-docker BOARD=cores3
 
 `BOARD=` を `stopwatch` に置き換えられます。本版でビルドを検証済みなのは
 `cores3` と `stopwatch` です。`atoms3r` / `atoms3` はまだ再ビルドしていません。以前の失敗原因
-(顔アニメ資源が 1 MB の storage パーティションに載らない) は資源の削除で解消済みです。詳細は
-[既知の問題 第 4 条](known_issues.md)。Docker 経路でも同じ `BOARD` を
+(顔アニメ資源が 1 MB の storage パーティションに載らない) は資源の削除で解消済みです。Docker 経路でも同じ `BOARD` を
 渡す必要があり、対応する sdkconfig デフォルト列が読み込まれ、成果物は
 `build-<board>/` に置かれます。
 

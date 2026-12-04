@@ -29,7 +29,7 @@ VPN の向こうの開発機 (リモートの Claude Code / CI) から、ホス�
 | Browser UI | [web/](web/) | WebSerial + esptool-js で実機を直接叩く SPA。ホスト経由で配信 |
 | CLI クライアント | [flash-current-build.sh](flash-current-build.sh) / [monitor-stream.sh](monitor-stream.sh) | curl で `/flash` `/monitor` を呼ぶラッパ。`idf.py flash` / `idf.py monitor` 代わり |
 
-仕様 (WebSocket フレーム形式) は [PROTOCOL.md](PROTOCOL.md) が正本。
+仕様 (WebSocket フレーム形式) は `server/server.ts` と `web/index.html` の実装を参照してください。
 
 ---
 
@@ -159,7 +159,6 @@ UI の **[リセット]** ボタンと同じ。DTR/RTS を叩いて再起動す�
 
 - ホスト サーバの環境変数・curl 直叩き例 → [server/README.md](server/README.md)
 - ブラウザ側の操作・ビルド・ブラウザ要件 → [web/README.md](web/README.md)
-- WebSocket フレームの厳密仕様 (実装者向け) → [PROTOCOL.md](PROTOCOL.md)
 
 ---
 

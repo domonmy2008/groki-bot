@@ -102,7 +102,7 @@ PYTHONPATH=. python scripts/probe_gbot_voice_recovery.py --agent-id YOUR_AGENT_I
 
 显式配置智能体名称与匹配的 ID 后，Grok 直接调用原生的 `send_task`、`search_conversations` 与 `end_the_call`，不再增加本地 `ask_grokbot` 包装，也不经过 CLI 转发服务。本地硬件和可选 Mac 工具沿用原有的开关，包括名称仍为 `STACKCHAN_GEMINI_DEVICE_TOOLS` 的设备工具开关。注意会话搜索不等于网页搜索；旧有的 `STACKCHAN_GBOT_VOICE_TOOLS` 开关不会开放未知原生工具。
 
-桌面沙盒环境不可用时，语音仍可正常使用，原生通道会在后台持续重试。在在线状态（presence）和事件流就绪前，任务分配与会话搜索会明确返回暂不可用。受理仅代表系统已接收任务，不代表桌面端聊天界面已可见送达。桌面文字消息订阅仍可能报错，会自动独立重连，断开期间遗漏的消息不会补发。当前版本并未宣称已实现完全的功能一致，也未验证支持纯声学打断。详见[验证范围](GBOT_VOICE_VALIDATION.md)和[延迟测量方法](VOICE_LATENCY_BENCHMARK.md)。
+桌面沙盒环境不可用时，语音仍可正常使用，原生通道会在后台持续重试。在在线状态（presence）和事件流就绪前，任务分配与会话搜索会明确返回暂不可用。受理仅代表系统已接收任务，不代表桌面端聊天界面已可见送达。桌面文字消息订阅仍可能报错，会自动独立重连，断开期间遗漏的消息不会补发。当前版本并未宣称已实现完全的功能一致，也未验证支持纯声学打断。
 
 ### 唤醒词模型（可选，约 33 MB）
 

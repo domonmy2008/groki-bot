@@ -1161,6 +1161,47 @@ async def test_connection_send_led_sends_control_json_and_clamps_channels():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "rgb,expected",
+    [
+        ((0, 0, 0), {"r": 0, "g": 0, "b": 0}),
+        ((255, 255, 255), {"r": 255, "g": 255, "b": 255}),
+        ((-50, 999, 12.9), {"r": 0, "g": 255, "b": 12}),
+    ],
+)
+async def test_connection_send_led_boundaries(rgb, expected):
+    ws = _FakeWebSocket()
+    conn = ESP32Connection(ws, session_id="session-led-bounds")  # type: ignore[arg-type]
+
+    result = await conn.send_led(*rgb)
+
+    assert result == {"ok": True, **expected}
+    assert json.loads(ws.sent[-1]) == {"type": "led", **expected}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "bad_rgb",
+    [
+        (True, 0, 0),
+        (0, False, 0),
+        ("255", 0, 0),
+        (0, None, 0),
+        (0, 0, float("nan")),
+        (float("inf"), 0, 0),
+        (0, float("-inf"), 0),
+    ],
+)
+async def test_connection_send_led_rejects_invalid_types_and_non_finite(bad_rgb):
+    ws = _FakeWebSocket()
+    conn = ESP32Connection(ws, session_id="session-led-bad")  # type: ignore[arg-type]
+
+    with pytest.raises(ValueError):
+        await conn.send_led(*bad_rgb)  # type: ignore[arg-type]
+    assert ws.sent == []
+
+
+@pytest.mark.asyncio
 async def test_connection_send_head_sends_control_json_and_clamps_values():
     """ESP32Connection.send_head writes the head control frame directly."""
     ws = _FakeWebSocket()

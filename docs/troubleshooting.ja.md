@@ -3,5 +3,3 @@
 # ダウンロードモード
 
 [Download mode](troubleshooting.md#download-mode)
-
-[Known issues](known_issues.md)

@@ -1292,6 +1292,7 @@ async def test_begin_tts_uses_recorded_emotion_face(monkeypatch, info):
 
     await proxy._handle_gemini_audio(b"\x00" * OUTPUT_FRAME_BYTES)
     await asyncio.gather(*list(proxy._tts_tasks), return_exceptions=True)
+    await proxy._frame_queue.join()
 
     avatar_calls = [c for c in esp32.calls if c[0] == "self.display.set_avatar"]
     assert avatar_calls
@@ -1309,6 +1310,7 @@ async def test_begin_tts_falls_back_to_happy_without_emotion_record(monkeypatch,
 
     await proxy._handle_gemini_audio(b"\x00" * OUTPUT_FRAME_BYTES)
     await asyncio.gather(*list(proxy._tts_tasks), return_exceptions=True)
+    await proxy._frame_queue.join()
 
     avatar_calls = [c for c in esp32.calls if c[0] == "self.display.set_avatar"]
     assert avatar_calls
@@ -1324,6 +1326,7 @@ async def test_end_tts_clears_leds(monkeypatch, info):
     await proxy.start(info, {"type": "hello"}, send)
     await proxy._handle_gemini_audio(b"\x00" * OUTPUT_FRAME_BYTES)
     await asyncio.gather(*list(proxy._tts_tasks), return_exceptions=True)
+    await proxy._frame_queue.join()
     esp32.calls.clear()
 
     await proxy.end_tts()
@@ -1349,6 +1352,7 @@ async def test_end_tts_restores_wake_listening_led(monkeypatch, info):
     await proxy.send_device_binary(b"wake")
     await proxy._handle_gemini_audio(b"\x00" * OUTPUT_FRAME_BYTES)
     await asyncio.gather(*list(proxy._tts_tasks), return_exceptions=True)
+    await proxy._frame_queue.join()
     esp32.calls.clear()
 
     await proxy.end_tts()
@@ -1407,6 +1411,7 @@ async def test_led_prefers_usb_transport_when_connected(monkeypatch, info):
 
     await proxy._handle_gemini_audio(b"\x00" * OUTPUT_FRAME_BYTES)
     await asyncio.gather(*list(proxy._tts_tasks), return_exceptions=True)
+    await proxy._frame_queue.join()
 
     assert any(c[0] == "self.led.set_all" for c in usb.calls)
     assert not any(c[0] == "self.led.set_all" for c in esp32.calls), (
@@ -1430,6 +1435,7 @@ async def test_led_failure_does_not_break_tts_stream(monkeypatch, info):
 
     await proxy._handle_gemini_audio(b"\x00" * OUTPUT_FRAME_BYTES)
     await asyncio.gather(*list(proxy._tts_tasks), return_exceptions=True)
+    await proxy._frame_queue.join()
 
     # USB raised -> WS fallback should still set the LED.
     led_calls = [c for c in esp32.calls if c[0] == "self.led.set_all"]

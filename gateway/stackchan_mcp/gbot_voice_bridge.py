@@ -23,6 +23,7 @@ import aiohttp
 
 from .voice_output_queue import VoiceOutputQueue
 from .gbot_native_channel import NativeVoiceChannel
+from .voice_error_codes import BRIDGE_SAFE_VOICE_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -636,13 +637,8 @@ class GbotVoiceBridge:
                     reason = (await response.json()).get("error")
                 except Exception:
                     reason = None
-                safe_reasons = {
-                    "login_unavailable", "login_expired_open_grok_bot", "unsupported_storage",
-                    "upstream_http_401", "upstream_http_403", "upstream_http_404",
-                    "upstream_http_429", "bridge_request_failed",
-                }
                 self.metrics["connection_error"] = (
-                    reason if isinstance(reason, str) and reason in safe_reasons
+                    reason if isinstance(reason, str) and reason in BRIDGE_SAFE_VOICE_ERRORS
                     else "connection_failed"
                 )
                 raise RuntimeError("Grok Bot local bridge request failed")
