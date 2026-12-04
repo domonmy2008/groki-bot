@@ -156,6 +156,10 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          if [[ "$VERSION" == *-dirty ]]; then
+            echo "::error::Refusing to build with dirty version stamp: $VERSION"
+            exit 1
+          fi
           echo "$VERSION" > version.txt
           echo "version.txt contents: $(cat version.txt)"
 
@@ -182,6 +186,15 @@ jobs:
           # Fails the shard (and so the release) when static data leaves too
           # little internal RAM for the heap; see the script header.
           python3 tools/check_static_ram.py --board "$BOARD" "build-$BOARD/stackchan_idf.map"
+          if [ "$BOARD" = "cores3" ]; then
+            app_size=$(stat -c%s "build-$BOARD/stackchan_idf.bin")
+            slot_size=$((0x400000))
+            headroom=$((slot_size - app_size))
+            echo "CoreS3 app binary size: ${app_size} / ${slot_size} bytes (headroom: ${headroom} bytes)"
+            if [ "$headroom" -lt 65536 ]; then
+              echo "::warning::CoreS3 app partition headroom is ${headroom} bytes (< 64 KiB)"
+            fi
+          fi
           echo "=== ccache stats ==="
           ccache --show-stats || true
           echo "=== Packing firmware for $BOARD ==="

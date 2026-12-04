@@ -520,7 +520,9 @@ async def test_soft_reconnect_preserves_dormant_and_listening(monkeypatch):
     )
     monkeypatch.setenv("STACKCHAN_WAKE_WORD", "1")
     hello = SimpleNamespace(device_id="fixture-device")
-    send = lambda *_a, **_k: None
+
+    def send(*_a, **_k):
+        return None
 
     assert await GeminiVoiceProxy.start(proxy, hello, {}, send)
     gate = proxy._wake_gate

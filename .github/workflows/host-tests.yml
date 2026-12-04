@@ -36,7 +36,26 @@ jobs:
       - name: Install build tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake g++ ninja-build
+          sudo apt-get install -y --no-install-recommends cmake g++ ninja-build clang-format
+
+      - name: Repository invariants & HTML/JS syntax checks
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "${{ github.base_ref }}" ]; then
+            git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+            python3 script/check_repo_invariants.py --diff-base "origin/${{ github.base_ref }}"
+          else
+            python3 script/check_repo_invariants.py
+          fi
+
+      - name: C++ formatting check (PR diff)
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          mapfile -t cpp_files < <(git diff --name-only --diff-filter=ACM "origin/${{ github.base_ref }}" -- 'main/*.cpp' 'main/*.hpp' 'main/*.c' 'main/*.h' 'components/*.cpp' 'components/*.hpp' 'components/*.c' 'components/*.h' ':!components/hts_engine/*')
+          if [ "${#cpp_files[@]}" -gt 0 ]; then
+            clang-format --dry-run --Werror "${cpp_files[@]}"
+          fi
 
       - name: Show toolchain versions
         run: |
@@ -108,6 +127,15 @@ jobs:
           cmake --build build
           ctest --test-dir build --output-on-failure
 
+      - name: groki_motion host tests (ASan + UBSan)
+        working-directory: components/groki_motion/test/host
+        run: |
+          set -euo pipefail
+          cmake -S . -B build-san -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all"
+          cmake --build build-san
+          ctest --test-dir build-san --output-on-failure
+
       # --- conversation: XiaoZhi control dispatch (gateway head message) --
       - name: conversation host tests (ASan + UBSan)
         working-directory: components/conversation/test/host
@@ -142,6 +170,12 @@ jobs:
           node test/round_trip.mjs
           node test/grok_face_compile.mjs
 
+      - name: HTML inline JS syntax check
+        run: ./script/check_html_js.sh
+
+      - name: Gateway Node login bridge tests
+        run: node --test gateway/scripts/gbot_voice_session_bridge.test.mjs
+
   gateway-tests:
     name: Gateway tests (Python)
     runs-on: ubuntu-latest
@@ -161,6 +195,9 @@ jobs:
 
       - name: Install dependencies
         run: uv sync --all-extras
+
+      - name: ruff check
+        run: uv run ruff check stackchan_mcp tests
 
       - name: pytest
         env:

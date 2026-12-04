@@ -4,4 +4,4 @@ idf_component_register(
     REQUIRES "espressif__esp-now"
     PRIV_REQUIRES "esp_wifi" "esp_netif" "esp_event" "nvs_flash")
 
-target_compile_features(${COMPONENT_LIB} PRIVATE cxx_std_20)
+target_compile_features(${COMPONENT_LIB} PUBLIC cxx_std_20)

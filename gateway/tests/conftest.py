@@ -42,6 +42,13 @@ def _no_real_face_tracker(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_usb_serial(monkeypatch):
+    """Gateway tests never open the robot's physical USB serial port."""
+    monkeypatch.setenv("STACKCHAN_USB_DISABLE", "1")
+    monkeypatch.delenv("STACKCHAN_USB_TRANSPORT", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _reset_debug_status():
     """Keep the process-wide debug snapshot from leaking across tests."""
     from stackchan_mcp.debug_status import reset_debug_status

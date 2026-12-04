@@ -83,7 +83,7 @@ for html in "${targets[@]}"; do
     block_count="${#block_files[@]}"
 
     ok=1
-    for bf in "${block_files[@]}"; do
+    for bf in ${block_files[@]+"${block_files[@]}"}; do
         if ! node --check "$bf" 2>/tmp/check_html_js.err; then
             idx=$(basename "$bf" | awk -F. '{print $(NF-1)}')
             echo "FAIL $html (block $idx, $(basename "$bf" | awk -F. '{print $NF}')):"
