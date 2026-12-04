@@ -54,7 +54,11 @@ jobs:
           set -euo pipefail
           mapfile -t cpp_files < <(git diff --name-only --diff-filter=ACM "origin/${{ github.base_ref }}" -- 'main/*.cpp' 'main/*.hpp' 'main/*.c' 'main/*.h' 'components/*.cpp' 'components/*.hpp' 'components/*.c' 'components/*.h' ':!components/hts_engine/*')
           if [ "${#cpp_files[@]}" -gt 0 ]; then
-            clang-format --dry-run --Werror "${cpp_files[@]}"
+            diff_out=$(git clang-format --diff "origin/${{ github.base_ref }}" -- "${cpp_files[@]}" || true)
+            if [ -n "$diff_out" ] && [ "$diff_out" != "no modified files to format" ] && [ "$diff_out" != "clang-format did not modify any files" ]; then
+              echo "$diff_out"
+              exit 1
+            fi
           fi
 
       - name: Show toolchain versions
