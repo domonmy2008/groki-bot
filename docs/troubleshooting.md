@@ -13,5 +13,3 @@ Serial port names:
 | Windows | `COMx` (check Device Manager) |
 
 The Grok face is compiled into the firmware, so there is nothing else to flash.
-
-[Known issues](known_issues.md)

@@ -11,6 +11,7 @@ import time
 
 from .gbot_voice_bridge import GbotVoiceBridge
 from .gemini_voice_proxy import GeminiVoiceProxy
+from .voice_error_codes import is_action_required_error
 
 logger = logging.getLogger(__name__)
 
@@ -44,10 +45,7 @@ class GbotVoiceProxy(GeminiVoiceProxy):
     def _record_connection(self, connected, error=None):
         self._health["state"] = "connected" if connected else "reconnecting"
         self._health["last_error"] = error
-        self._health["action_required"] = error in {
-            "login_unavailable", "login_expired_open_grok_bot", "unsupported_storage",
-            "upstream_http_401", "upstream_http_403",
-        }
+        self._health["action_required"] = is_action_required_error(error)
         if connected:
             self._health["last_verified_at"] = time.time()
             # Successful supervisor reconnect clears sticky dead/red from a prior drop.

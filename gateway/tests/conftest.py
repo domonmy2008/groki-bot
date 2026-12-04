@@ -1,5 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Joseph Zhou
+# SPDX-License-Identifier: MIT
 """Pytest configuration."""
 
+import asyncio
 import os
 
 import pytest
@@ -56,3 +59,13 @@ def _reset_debug_status():
     reset_debug_status()
     yield
     reset_debug_status()
+
+
+@pytest.fixture
+def wait_for_event():
+    """Await an ``asyncio.Event`` deterministically with a bounded timeout."""
+
+    async def _wait(event: asyncio.Event, *, timeout: float = 2.0) -> None:
+        await asyncio.wait_for(event.wait(), timeout=timeout)
+
+    return _wait

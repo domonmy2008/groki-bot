@@ -13,5 +13,3 @@ CoreS3：按住机身底部的 RST 键，直到绿灯亮起再松开。板子随
 | Windows | `COMx`（在设备管理器里查看） |
 
 Grok 脸编在固件里，刷完固件就能显示，不需要另外写入资源。
-
-[Known issues](known_issues.md)

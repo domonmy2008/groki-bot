@@ -10,6 +10,7 @@ import asyncio
 import inspect
 import json
 import logging
+import math
 import os
 import time
 import uuid
@@ -311,15 +312,23 @@ class ESP32Connection:
         await self._ws_send(json.dumps(message, ensure_ascii=False))
         return {"ok": True, "emotion": emotion}
 
+    @staticmethod
+    def _clamp_led_channel(name: str, value: object) -> int:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"LED channel '{name}' must be a finite number")
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ValueError(f"LED channel '{name}' must be a finite number")
+        return max(0, min(255, int(value)))
+
     async def send_led(self, r: int, g: int, b: int) -> dict[str, Any]:
         """Send a XiaoZhi ``led`` message over the live WebSocket."""
         if not self._connected:
             raise ConnectionError("ESP32 not connected")
         message = {
             "type": "led",
-            "r": max(0, min(255, int(r))),
-            "g": max(0, min(255, int(g))),
-            "b": max(0, min(255, int(b))),
+            "r": self._clamp_led_channel("r", r),
+            "g": self._clamp_led_channel("g", g),
+            "b": self._clamp_led_channel("b", b),
         }
         await self._ws_send(json.dumps(message))
         return {"ok": True, "r": message["r"], "g": message["g"], "b": message["b"]}

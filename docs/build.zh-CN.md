@@ -20,7 +20,7 @@ tools/apply-m5-patches.sh                    # 给 M5Unified 打一行补丁
 make build-docker BOARD=cores3
 ```
 
-`BOARD=` 可换成 `stopwatch`。本版已验证能编译的是 `cores3` 与 `stopwatch`。`atoms3r` / `atoms3` 本版还没有重新编译验证：它们以前编不过，是因为脸部动画资源超出 1 MB 存储分区，这批资源已经删除，见[已知问题第 4 条](known_issues.md)。Docker 路径必须显式传入同样的 `BOARD`，才会加载对应的 sdkconfig 默认配置，产物在 `build-<board>/`。
+`BOARD=` 可换成 `stopwatch`。本版已验证能编译的是 `cores3` 与 `stopwatch`。`atoms3r` / `atoms3` 本版还没有重新编译验证：它们以前编不过，是因为脸部动画资源超出 1 MB 存储分区，这批资源已经删除。Docker 路径必须显式传入同样的 `BOARD`，才会加载对应的 sdkconfig 默认配置，产物在 `build-<board>/`。
 
 刷机不走 Docker。写入这次编出的固件，在本机执行（串口换成你的，见[下载模式](troubleshooting.zh-CN.md#下载模式)）：
 

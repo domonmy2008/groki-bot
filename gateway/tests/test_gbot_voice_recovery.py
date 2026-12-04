@@ -732,3 +732,40 @@ async def test_end_the_call_keeps_healthy_session_without_nudge(monkeypatch):
     assert nudged["value"] is False
     assert proxy._tts_active is True
     assert gate._kws_reset_pending is True
+
+
+def test_bridge_voice_error_codes_are_registered_in_shared_enum():
+    from pathlib import Path
+    import re
+    from stackchan_mcp.voice_error_codes import (
+        ACTION_REQUIRED_VOICE_ERRORS,
+        BRIDGE_SAFE_VOICE_ERRORS,
+        KNOWN_VOICE_ERRORS,
+        is_action_required_error,
+        is_known_voice_error,
+    )
+
+    assert ACTION_REQUIRED_VOICE_ERRORS <= BRIDGE_SAFE_VOICE_ERRORS <= KNOWN_VOICE_ERRORS
+
+    bridge_src = (
+        Path(__file__).resolve().parents[1] / "stackchan_mcp" / "gbot_voice_bridge.py"
+    ).read_text(encoding="utf-8")
+    literal_errors = re.findall(r'metrics\["connection_error"\]\s*=\s*"([^"]+)"', bridge_src)
+    assert literal_errors
+    for code in literal_errors:
+        assert is_known_voice_error(code), f"unregistered bridge error code: {code!r}"
+
+    for code in BRIDGE_SAFE_VOICE_ERRORS:
+        assert is_known_voice_error(code)
+    assert is_known_voice_error("startup_failed:session_update")
+    assert not is_known_voice_error("raw upstream leak")
+    assert is_action_required_error("login_unavailable")
+    assert not is_action_required_error("connection_failed")
+
+
+@pytest.mark.asyncio
+async def test_wait_for_event_fixture_wakes_deterministically(wait_for_event):
+    ready = asyncio.Event()
+    asyncio.get_running_loop().call_soon(ready.set)
+    await wait_for_event(ready, timeout=1.0)
+    assert ready.is_set()

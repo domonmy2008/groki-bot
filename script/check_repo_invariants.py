@@ -16,6 +16,7 @@ Replaces prose-only agent instructions with fast, offline, pure-stdlib checks:
 from __future__ import annotations
 
 import argparse
+import ast
 import re
 import subprocess
 import sys
@@ -418,11 +419,6 @@ def check_idf_version_and_links(root: Path) -> list[str]:
         errors.append("[idf-pin] .github/workflows/release.yml must pin container image to espressif/idf:v5.5.*")
 
     link_re = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
-    agent_docs = {"CLAUDE.md", "docs/domain-invariants.md"}
-    # Pre-existing broken link in legacy doc kept unmodified for BASE_SHA ablation parity.
-    legacy_broken_links = {
-        ("docs/py32_ioexpander.md", "../components/board/io_expander_py32.hpp"),
-    }
 
     for rel in _git_ls_files(root):
         if not rel.endswith(".md"):
@@ -430,7 +426,6 @@ def check_idf_version_and_links(root: Path) -> list[str]:
         path = root / rel
         if not path.is_file():
             continue
-        is_agent_doc = rel in agent_docs or rel.startswith(".claude/skills/")
         text = path.read_text(encoding="utf-8", errors="ignore")
         # Skip fenced code blocks.
         in_fence = False
@@ -447,11 +442,6 @@ def check_idf_version_and_links(root: Path) -> list[str]:
                 target_path = target.split("#", 1)[0].split("?", 1)[0]
                 if not target_path:
                     continue
-                if (rel, target_path) in legacy_broken_links:
-                    continue
-                is_code_link = target_path.lower().endswith(CODE_LINK_EXTS)
-                if not (is_agent_doc or is_code_link):
-                    continue
                 resolved = (path.parent / target_path).resolve()
                 try:
                     resolved.relative_to(root.resolve())
@@ -460,6 +450,52 @@ def check_idf_version_and_links(root: Path) -> list[str]:
                     continue
                 if not resolved.exists():
                     errors.append(f"[md-link] {rel}:{lineno}: broken relative link '{target}'")
+
+    return errors
+
+
+# --- Check 8: Gateway layer boundary guard ----------------------------------
+
+
+def check_layer_boundaries(root: Path) -> list[str]:
+    """Forbid generic HTTP/status modules from importing provider implementations."""
+    errors: list[str] = []
+    forbidden_modules = {
+        "gbot_voice_proxy",
+        "gemini_voice_proxy",
+        "gbot_voice_bridge",
+        "gemini_live_bridge",
+    }
+    guarded_files = (
+        "gateway/stackchan_mcp/capture_server.py",
+        "gateway/stackchan_mcp/debug_status.py",
+    )
+
+    for rel in guarded_files:
+        path = root / rel
+        if not path.is_file():
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    leaf = alias.name.rsplit(".", 1)[-1]
+                    if leaf in forbidden_modules:
+                        errors.append(
+                            f"[layer-boundary] {rel}:{node.lineno}: forbidden import of provider module '{alias.name}'"
+                        )
+            elif isinstance(node, ast.ImportFrom):
+                mod = node.module or ""
+                leaf = mod.rsplit(".", 1)[-1]
+                if leaf in forbidden_modules:
+                    errors.append(
+                        f"[layer-boundary] {rel}:{node.lineno}: forbidden import from provider module '{mod}'"
+                    )
+                for alias in node.names:
+                    if alias.name in forbidden_modules:
+                        errors.append(
+                            f"[layer-boundary] {rel}:{node.lineno}: forbidden import of provider module '{alias.name}'"
+                        )
 
     return errors
 
@@ -481,6 +517,7 @@ def main() -> int:
         ("ble-ota-chunk", lambda: check_ota_chunk_size(REPO_ROOT)),
         ("cross-language-contracts", lambda: check_cross_language_contracts(REPO_ROOT)),
         ("idf-pin-and-links", lambda: check_idf_version_and_links(REPO_ROOT)),
+        ("layer-boundaries", lambda: check_layer_boundaries(REPO_ROOT)),
     ]
 
     all_errors: list[str] = []
